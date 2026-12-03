@@ -1,49 +1,42 @@
 #include "Generator.h"
 
-#include <iostream>
 #include <string>
+#include <iostream>
 
-using std::cout;
-using std::cerr;
-using std::string;
+using namespace std;
 
-class format_generator : public uGenerator<generator::NoYield, char> {
+class format_generator : public uGenerator<int, char, int> {
+    int blockIndex, groupIndex;
+    int charsPrinted = 0;
     char ch;
-    int group, block;
 
     GENERATOR_MAIN(
-        for (;;) {
-            for (group = 0; group < 5; group += 1) {
-                for (block = 0; block < 4; block += 1) {
-                    do {
-                        AWAIT(ch);
-                    } while (ch == '\n');
-                    cout << ch;
+    for (;;) {
+        for (groupIndex = 0; groupIndex < 4; groupIndex += 1) {
+            for (blockIndex = 0; blockIndex < 5; blockIndex += 1) {
+                _Suspend(charsPrinted, ch);
+                cout << ch;
+                charsPrinted = 1;
+                if (ch == '\n') {
+                    _Return(charsPrinted);
                 }
-                cout << " ";
             }
-            cout << "\n";
+            cout << " ";
+            charsPrinted = 2;
         }
+        cout << "\n";
+        charsPrinted = 3;
+    }
     )
-    
-  public:
-    format_generator() { next(); }
-    ~format_generator() { if (group != 0 || block != 0) cout << "\n"; }
 };
 
-format_generator format() { return format_generator{}; }
-
-int main(int argc, const char** argv) {
-    string input;
-    if (argc == 2) {
-        input = argv[1];
-    } else {
-        cerr << "Usage: " << argv[0] << " text (sequence of characters)\n";
-        return 1;
-    }
-
-    auto fmt = format();
+int main() {
+    string input = "abcdefghijklmnopqrstuvwxyz\n";
+    auto formatter = format_generator();
+    formatter.prime();
+    int totalCharsPrinted = 0;
     for (char c : input) {
-        fmt.send(c);
+        totalCharsPrinted += formatter.resume(c);
     }
+    cout << "Total chars printed: " << totalCharsPrinted << "\n";
 }
